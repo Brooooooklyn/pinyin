@@ -258,9 +258,9 @@ dependencies = [
 
 [[package]]
 name = "jieba-macros"
-version = "0.12.0"
+version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ac609bf07c0ff5423f7b8440d343f4852511c5259de22beff6c4cf8fc76bfd52"
+checksum = "7bddd3557ecce91058ebbdd3d2716afe2da4cc80f33d75a79feff3457d249136"
 
 [[package]]
 name = "jieba-rs"
@@ -428,6 +428,7 @@ dependencies = [
 name = "napi-pinyin-core"
 version = "0.1.0"
 dependencies = [
+ "jieba-macros",
  "jieba-rs",
  "napi-pinyin-kernels",
  "pinyin",
