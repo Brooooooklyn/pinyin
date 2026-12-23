@@ -1,0 +1,7 @@
+# compiler_builtins must stay uninstrumented under -Zbuild-std. On aarch64 the
+# ASAN runtime itself calls its outline atomics (__aarch64_swp1_acq, ...) from
+# __asan_init, before the shadow memory is mapped, so an instrumented helper
+# segfaults before main. std, dependencies and this workspace are still checked.
+[address]
+fun:__aarch64_*
+fun:*compiler_builtins*

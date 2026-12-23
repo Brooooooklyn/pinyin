@@ -124,11 +124,12 @@ jobs:
             build: yarn build --target aarch64-unknown-linux-ohos
           - host: ubuntu-latest
             target: wasm32-wasip1-threads
-            # wasi-sdk 34 drops __wasi_init_tp; stable's crt1-reactor.o needs it. Unpin after Rust 1.100. napi-rs#3491
+            # Keep in step with the wasi-libc in stable Rust: from 1.100 its crt1-reactor.o no longer calls
+            # __wasi_init_tp, which wasi-sdk 33 relies on, and the binding hangs on load. napi-rs#3491
             build: |
-              wget https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-33/wasi-sdk-33.0-x86_64-linux.tar.gz
-              tar -xvf wasi-sdk-33.0-x86_64-linux.tar.gz
-              export WASI_SDK_PATH="$(pwd)/wasi-sdk-33.0-x86_64-linux"
+              wget https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-x86_64-linux.tar.gz
+              tar -xvf wasi-sdk-34.0-x86_64-linux.tar.gz
+              export WASI_SDK_PATH="$(pwd)/wasi-sdk-34.0-x86_64-linux"
               export BINDGEN_EXTRA_CLANG_ARGS="--sysroot=$WASI_SDK_PATH/share/wasi-sysroot"
               yarn build --target wasm32-wasip1-threads
     name: stable - ${{ matrix.settings.target }} - node@22
@@ -194,7 +195,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Build
         id: build
-        uses: cross-platform-actions/action@v1.8.0
+        uses: cross-platform-actions/action@v1.9.0
         env:
           DEBUG: napi:*
           RUSTUP_IO_THREADS: 1
@@ -385,9 +386,9 @@ jobs:
           targets: wasm32-wasip1-threads
       - name: Build SIMD WASM
         run: |
-          wget https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-33/wasi-sdk-33.0-x86_64-linux.tar.gz
-          tar -xvf wasi-sdk-33.0-x86_64-linux.tar.gz
-          export WASI_SDK_PATH="$(pwd)/wasi-sdk-33.0-x86_64-linux"
+          wget https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-x86_64-linux.tar.gz
+          tar -xvf wasi-sdk-34.0-x86_64-linux.tar.gz
+          export WASI_SDK_PATH="$(pwd)/wasi-sdk-34.0-x86_64-linux"
           yarn build:wasm:simd
       - name: Test SIMD WASM
         run: yarn test
@@ -404,6 +405,8 @@ jobs:
             target: x86_64-unknown-linux-gnu
           - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
+    env:
+      RUSTFLAGS: -Zsanitizer=address -Zsanitizer-ignorelist=${{ github.workspace }}/.github/asan-ignorelist.txt
     steps:
       - uses: actions/checkout@v7
       - name: Install nightly Rust
@@ -412,11 +415,11 @@ jobs:
           components: rust-src
           targets: ${{ matrix.target }}
       - name: ASAN pinyin-kernels
-        run: RUSTFLAGS="-Zsanitizer=address" cargo test -Zbuild-std --target ${{ matrix.target }} --tests -p napi-pinyin-kernels --features simd
+        run: cargo test -Zbuild-std --target ${{ matrix.target }} --tests -p napi-pinyin-kernels --features simd
       - name: ASAN pinyin-core
-        run: RUSTFLAGS="-Zsanitizer=address" cargo test -Zbuild-std --target ${{ matrix.target }} --tests -p napi-pinyin-core --features jieba,utf16,simd
+        run: cargo test -Zbuild-std --target ${{ matrix.target }} --tests -p napi-pinyin-core --features jieba,utf16,simd
       - name: ASAN binding unit tests
-        run: RUSTFLAGS="-Zsanitizer=address" cargo test -Zbuild-std --target ${{ matrix.target }} --lib --test encoding
+        run: cargo test -Zbuild-std --target ${{ matrix.target }} --lib --test encoding
   publish:
     name: Publish
     runs-on: ubuntu-latest
